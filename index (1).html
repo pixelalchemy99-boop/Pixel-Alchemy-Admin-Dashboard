@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel Alchemy Dashboard</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b1a;--mu:#6b6a66;--bd:#e4e2dc;--ac:#6d4aff;--ok:#1f9d55;--wa:#d98a00;--er:#d64545;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151514;--card:#201f1e;--tx:#f0eeea;--mu:#9d9b95;--bd:#33312f;--ac:#9a82ff;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--bd);background:var(--card);flex-wrap:wrap}
+h1{font-size:18px;margin:0;margin-right:auto}nav{display:flex;gap:6px}
+button,input,select{font:inherit;color:var(--tx)}
+nav button{background:none;border:0;padding:8px 14px;border-radius:8px;cursor:pointer;color:var(--mu)}
+nav button.on{background:var(--ac);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.stat b{display:block;font-size:26px}.stat span{color:var(--mu);font-size:13px}
+.bar{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.bar input,.bar select,form input,form select{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.bar input{flex:1;min-width:160px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+.ghost{background:none;border:1px solid var(--bd);color:var(--tx)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:500;font-size:13px}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;border:1px solid var(--bd)}
+.Active,.Paid{color:var(--ok)}.Onboarding,.Pending,.Lead{color:var(--wa)}.Paused,.Overdue,.Churned,.Leave{color:var(--er)}
+form{display:none;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}form.show{display:grid}
+form .row{grid-column:1/-1;display:flex;gap:8px}
+.x{background:none;border:0;color:var(--mu);cursor:pointer}.x:hover{color:var(--er)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.meter{height:8px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:var(--ac)}
+</style></head><body>
+<header><h1>✦ Pixel Alchemy</h1>
+<nav><button data-t="ov" class="on">Overview</button><button data-t="cl">Clients</button><button data-t="em">Team</button></nav><span id="st" style="color:var(--mu);font-size:13px"></span></header>
+<main id="m"></main>
+<script>
+const SEED={clients:[
+{id:1,name:"Brightside Dental",contact:"Ana Rao",services:"SEO, Social",fee:1200,status:"Active",pm:"Riya",pay:"Paid"},
+{id:2,name:"Urban Brew Co.",contact:"Sam Lee",services:"Social, Ads",fee:900,status:"Active",pm:"Dev",pay:"Pending"},
+{id:3,name:"FitNest Gym",contact:"Mira Das",services:"Ads",fee:1500,status:"Onboarding",pm:"Riya",pay:"Pending"},
+{id:4,name:"Lumen Interiors",contact:"J. Park",services:"Branding",fee:2000,status:"Paused",pm:"Dev",pay:"Overdue"}],
+team:[
+{id:1,name:"Riya Sen",role:"Account Manager",email:"riya@pixelalchemy.com",status:"Active",cap:5,load:2},
+{id:2,name:"Dev Malik",role:"Social Media Lead",email:"dev@pixelalchemy.com",status:"Active",cap:6,load:2},
+{id:3,name:"Tara Bose",role:"Designer",email:"tara@pixelalchemy.com",status:"Leave",cap:5,load:0}]};
+let D={clients:[],team:[]},dbx=null,live=false;
+try{const s=JSON.parse(localStorage.getItem("pa_dash"));D=s||SEED}catch(e){D=SEED}
+const save=()=>{if(!dbx)try{localStorage.setItem("pa_dash",JSON.stringify(D))}catch(e){}};
+const put=(k,r)=>{if(dbx)dbx.collection(k).doc(String(r.id)).set(r).catch(()=>{});else{const L=D[k],i=L.findIndex(x=>x.id===r.id);if(i<0)L.push(r);else L[i]=r;save()}};
+const del=(k,id)=>{if(dbx)dbx.collection(k).doc(String(id)).delete().catch(()=>{});else{D[k]=D[k].filter(r=>r.id!=id);save()}};
+const seed=()=>{["clients","team"].forEach(k=>SEED[k].forEach(r=>put(k,r)))};
+(async()=>{try{dbx=await claude.use("db")}catch(e){}
+const st=document.getElementById("st");
+if(dbx){D={clients:[],team:[]};live=true;st.textContent="● Shared · live";["clients","team"].forEach(k=>dbx.collection(k).onSnapshot(s=>{D[k]=s.docs.map(d=>d.data());const a=document.activeElement;if(!open&&!(a&&a.matches("input")))draw()},()=>{}))}
+else st.textContent="Local only (not shared)";draw()})();
+let tab="ov",q="",f="All",open=false,eid=null;
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tag=v=>`<span class="tag ${esc(v)}">${esc(v)}</span>`;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;q="";f="All";open=false;eid=null;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));draw()});
+function draw(){const m=$("#m");
+if(tab==="ov"){const a=D.clients.filter(c=>c.status==="Active"),mrr=a.reduce((s,c)=>s+ +c.fee,0),od=D.clients.filter(c=>c.pay==="Overdue").length;
+m.innerHTML=`${live&&!D.clients.length&&!D.team.length?'<div class="card" style="margin-bottom:12px">Shared database is empty. <button class="btn" id="sd">Load sample data</button></div>':''}<div class="grid"><div class="card stat"><b>${D.clients.length}</b><span>Total clients</span></div><div class="card stat"><b>$${mrr.toLocaleString()}</b><span>Monthly retainer (active)</span></div><div class="card stat"><b>${od}</b><span>Overdue payments</span></div><div class="card stat"><b>${D.team.length}</b><span>Team members</span></div></div>
+<div class="two"><div class="card"><h3 style="margin-top:0">Team workload</h3>${D.team.map(e=>`<div style="margin-bottom:12px">${esc(e.name)} <span style="color:var(--mu)">· ${e.load}/${e.cap} clients</span><div class="meter"><i style="width:${Math.min(100,e.load/Math.max(1,e.cap)*100)}%"></i></div></div>`).join("")||"No team yet"}</div>
+<div class="card"><h3 style="margin-top:0">Needs attention</h3>${D.clients.filter(c=>c.pay==="Overdue"||c.status==="Onboarding").map(c=>`<p>${esc(c.name)} ${tag(c.pay==="Overdue"?"Overdue":c.status)}</p>`).join("")||"All clear 🎉"}</div></div>`;const sd=$("#sd");if(sd)sd.onclick=seed;return}
+const isC=tab==="cl",rows=(isC?D.clients:D.team).filter(r=>(f==="All"||r.status===f)&&JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
+const sts=isC?["Lead","Onboarding","Active","Paused","Churned"]:["Active","Leave"];
+const fld=isC?`<input name="name" placeholder="Client name" required><input name="contact" placeholder="Contact person"><input name="services" placeholder="Services"><input name="fee" type="number" placeholder="Monthly fee $"><input name="pm" placeholder="Account manager"><select name="status">${sts.map(s=>`<option>${s}</option>`).join("")}</select><select name="pay">${["Paid","Pending","Overdue"].map(s=>`<option>${s}</option>`).join("")}</select>`
+:`<input name="name" placeholder="Full name" required><input name="role" placeholder="Role"><input name="email" type="email" placeholder="Email"><input name="cap" type="number" placeholder="Client capacity"><input name="load" type="number" placeholder="Current clients"><select name="status">${sts.map(s=>`<option>${s}</option>`).join("")}</select>`;
+const head=isC?["Client","Contact","Services","Fee","Manager","Status","Payment"]:["Name","Role","Email","Workload","Status"];
+const cell=r=>isC?[esc(r.name),esc(r.contact),esc(r.services),"$"+(+r.fee||0).toLocaleString(),esc(r.pm),tag(r.status),tag(r.pay)]:[esc(r.name),esc(r.role),esc(r.email),`${r.load}/${r.cap}`,tag(r.status)];
+m.innerHTML=`<div class="bar"><input id="q" placeholder="Search…" value="${esc(q)}"><select id="f">${["All",...sts].map(s=>`<option ${s===f?"selected":""}>${s}</option>`).join("")}</select><button class="btn" id="add">+ Add ${isC?"client":"member"}</button></div>
+<form id="fm" class="card ${open?"show":""}">${fld}<div class="row"><button class="btn">${eid?"Update":"Save"}</button><button type="button" class="btn ghost" id="cn">Cancel</button></div></form>
+<div class="card tw"><table><tr>${head.map(h=>`<th>${h}</th>`).join("")}<th></th></tr>${rows.map(r=>`<tr>${cell(r).map(c=>`<td>${c}</td>`).join("")}<td><button class="x" data-e="${r.id}" title="Edit">✎</button> <button class="x" data-d="${r.id}" title="Delete">✕</button></td></tr>`).join("")||`<tr><td colspan="9" style="color:var(--mu)">Nothing here yet.</td></tr>`}</table></div>`;
+$("#q").oninput=e=>{q=e.target.value;const p=e.target.selectionStart;draw();const n=$("#q");n.focus();n.setSelectionRange(p,p)};
+$("#f").onchange=e=>{f=e.target.value;draw()};
+$("#add").onclick=()=>{eid=null;open=true;draw()};$("#cn").onclick=()=>{open=false;eid=null;draw()};
+$("#fm").onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const L=isC?D.clients:D.team;if(!isC){o.cap=+o.cap||0;o.load=+o.load||0}const k=isC?"clients":"team";if(eid){const old=L.find(r=>r.id===eid);put(k,{...old,...o})}else{o.id=Date.now();put(k,o)}open=false;eid=null;draw()};
+if(eid){const r=(isC?D.clients:D.team).find(r=>r.id===eid);if(r)for(const [k,v] of Object.entries(r)){const el=$("#fm").elements[k];if(k!=="id"&&el)el.value=v}}
+document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{eid=+b.dataset.e;open=true;draw();$("#fm").scrollIntoView({block:"nearest"})});
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{del(isC?"clients":"team",b.dataset.d);draw()})}
+draw();
+</script></body></html>
